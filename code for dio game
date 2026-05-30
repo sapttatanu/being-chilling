@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chrome Dino Clone</title>
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f7f7f7;
+            font-family: 'Courier New', Courier, monospace;
+            margin-top: 50px;
+        }
+
+        #game {
+            width: 600px;
+            height: 200px;
+            border: 1px solid #333;
+            background-color: white;
+            position: relative;
+            overflow: hidden;
+            border-bottom: 2px solid #535353;
+        }
+
+        #score-board {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #535353;
+        }
+
+        #dino {
+            width: 40px;
+            height: 40px;
+            background-color: #535353;
+            position: absolute;
+            top: 160px; /* Ground level (200px height - 40px dino height) */
+            left: 50px;
+        }
+
+        #cactus {
+            width: 20px;
+            height: 40px;
+            background-color: #d9534f; /* Red for danger */
+            position: absolute;
+            top: 160px;
+            left: 600px;
+        }
+
+        /* The jump animation */
+        .jump {
+            animation: jumpAnim 0.5s linear;
+        }
+
+        @keyframes jumpAnim {
+            0% { top: 160px; }
+            40% { top: 70px; }
+            50% { top: 60px; }
+            60% { top: 70px; }
+            100% { top: 160px; }
+        }
+
+        /* The obstacle moving animation */
+        .move {
+            animation: moveAnim 1.5s infinite linear;
+        }
+
+        @keyframes moveAnim {
+            0% { left: 600px; }
+            100% { left: -20px; }
+        }
+
+        #game-over {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            font-weight: bold;
+            color: #d9534f;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="score-board">Score: <span id="score">0</span></div>
+
+    <div id="game">
+        <div id="dino"></div>
+        <div id="cactus" class="move"></div>
+        <div id="game-over">GAME OVER</div>
+    </div>
+
+    <p style="margin-top: 20px; color: #555;">Press <strong>Spacebar</strong> or <strong>Tap</strong> the game area to jump.</p>
+
+    <script>
+        const dino = document.getElementById("dino");
+        const cactus = document.getElementById("cactus");
+        const scoreElement = document.getElementById("score");
+        const gameOverText = document.getElementById("game-over");
+        
+        let isJumping = false;
+        let score = 0;
+        let gameActive = true;
+
+        // Function to make the dino jump
+        function jump() {
+            if (!gameActive) return;
+            if (!isJumping) {
+                isJumping = true;
+                dino.classList.add("jump");
+
+                // Remove the jump class after the animation completes (500ms)
+                setTimeout(() => {
+                    dino.classList.remove("jump");
+                    isJumping = false;
+                }, 500);
+            }
+        }
+
+        // Listen for Spacebar or Up Arrow
+        document.addEventListener("keydown", function(event) {
+            if (event.code === "Space" || event.code === "ArrowUp") {
+                jump();
+            }
+        });
+
+        // Listen for screen taps/clicks
+        document.getElementById("game").addEventListener("mousedown", jump);
+        document.getElementById("game").addEventListener("touchstart", jump);
+
+        // Game Loop: Check for collisions and update score
+        let gameLoop = setInterval(function() {
+            if (!gameActive) return;
+
+            // Get the current position of the dino and cactus
+            let dinoTop = parseInt(window.getComputedStyle(dino).getPropertyValue("top"));
+            let cactusLeft = parseInt(window.getComputedStyle(cactus).getPropertyValue("left"));
+
+            // Collision Detection Logic
+            // If cactus is between 50px and 90px (dino's width) AND dino is not high enough (top > 120px)
+            if (cactusLeft > 50 && cactusLeft < 90 && dinoTop >= 120) {
+                // Collision happened
+                gameActive = false;
+                cactus.style.animation = "none";
+                cactus.style.left = cactusLeft + "px"; // Freeze cactus in place
+                dino.style.animation = "none";
+                dino.style.top = dinoTop + "px"; // Freeze dino in place
+                
+                gameOverText.style.display = "block";
+            } else {
+                // Update Score
+                score++;
+                // Increment score slower visually (every 10 ticks = 1 point)
+                scoreElement.innerHTML = Math.floor(score / 10);
+            }
+        }, 10); // Run this check every 10 milliseconds
+    </script>
+
+</body>
+</html>
